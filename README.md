@@ -2,7 +2,7 @@
 
 REST API wilayah Indonesia (Laravel 13) untuk mata kuliah Pemrograman Web Service.
 
-- Nama: (isi nama Anda)
+- Nama: (Emy Yuliastini)
 - NIM: 24010110068
 
 ## Perhitungan Nomor Provinsi
