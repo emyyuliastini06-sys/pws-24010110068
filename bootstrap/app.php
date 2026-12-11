@@ -1,13 +1,12 @@
 <?php
 
-use Illuminate\Database\Eloquent\ModelNotFoundExceptions;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use Symfony\component\Httpkernel\Exception\HttpExceptionInterface;
-use Symfony\component\Httpkernel\Exception\NotFoundHttpExcepttion;
-use Tymon\JWTAuth\Exceptions\JWTException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -17,39 +16,28 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //API tidak punya halaman login: tamu cukup dibalas 401, bukan di-redirect
-        $middleware->redirectGuestsTo(
-             fn (Request $request) => $request->is('api/*') ? null : '/login'
-        );
+        //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        $exceptions->render(function (HttpExceptionInterface $e, Request $request){
+        // Error 4xx di /api: pesan singkat, tanpa nama class atau stack trace
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
             if ($request->is('api/*')) {
                 $message = match (true) {
-                    $e->getPrevious() instanceof ModelNotFoundException 
-                    => "Data not found",
-                    $e instanceof NotFoundHttpException => "Endpoint not found", 
-                    default => $e->getMessage()
+                    $e->getPrevious() instanceof ModelNotFoundException
+                        => 'Data not found.',
+                    $e instanceof NotFoundHttpException => 'Endpoint not found.',
+                    default => $e->getMessage(),
                 };
 
                 return response()->json(
-                    ["message" => $message],
-                     $e->getStatusCode(),
-                     $e->getHeaders(),
+                    ['message' => $message],
+                    $e->getStatusCode(),
+                    $e->getHeaders(),
                 );
-            }
-        });
-       
-       
-        // Token tidak ada, rusak, kedaluwarsa, atau sudah di-blacklist -> 401
-        $exceptions->dontReport(JWTException::class);
-        $exceptions->render(function (JWTException $e, Request $request) {
-            if ($request->is('api/*')) {
-                return response()->json(['message' => $e->getMessage()], 401);
             }
         });
     })->create();

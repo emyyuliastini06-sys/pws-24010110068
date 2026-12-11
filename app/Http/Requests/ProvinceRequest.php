@@ -3,8 +3,8 @@
 namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ProvinceRequest extends FormRequest
 {
@@ -23,10 +23,15 @@ class ProvinceRequest extends FormRequest
      */
     public function rules(): array
     {
-        $wajib = $this->isMethod('patch') ? "sometimes" : "required";
+        // POST dan PUT wajib lengkap, PATCH boleh sebagian
+        $wajib = $this->isMethod('patch') ? 'sometimes' : 'required';
+
         return [
-            "code" => [$wajib. 'string', 'max:10', Rule::unique('Provinces')->ignore($this->route('province'))],
-            "name" => [$wajib, 'string', 'max:100']
+            'code' => [
+                $wajib, 'string', 'max:10',
+                Rule::unique('provinces')->ignore($this->route('province')),
+            ],
+            'name' => [$wajib, 'string', 'max:50'],
         ];
     }
 }
